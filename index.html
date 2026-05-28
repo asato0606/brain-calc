@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>脳トレ計算アプリ</title>
+  <style>
+    :root {
+      --bg1: #eef2ff;
+      --bg2: #fdf2f8;
+      --card: rgba(255, 255, 255, 0.9);
+      --text: #111827;
+      --sub: #6b7280;
+      --main: #6366f1;
+      --main2: #ec4899;
+      --good: #22c55e;
+      --bad: #ef4444;
+      --line: #e5e7eb;
+      --shadow: 0 24px 60px rgba(15, 23, 42, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+      background:
+        radial-gradient(circle at top left, #c7d2fe, transparent 35%),
+        radial-gradient(circle at bottom right, #fbcfe8, transparent 38%),
+        linear-gradient(135deg, var(--bg1), var(--bg2));
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 18px;
+    }
+
+    .app {
+      width: min(980px, 100%);
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(32px, 7vw, 56px);
+      letter-spacing: 0.04em;
+      line-height: 1.05;
+    }
+
+    .gradient-text {
+      background: linear-gradient(90deg, var(--main), var(--main2));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .lead {
+      margin: 10px auto 0;
+      color: var(--sub);
+      font-weight: 700;
+      line-height: 1.7;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid rgba(255, 255, 255, 0.65);
+      border-radius: 30px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(16px);
+      padding: clamp(18px, 4vw, 34px);
+    }
+
+    .screen {
+      display: none;
+    }
+
+    .screen.active {
+      display: block;
+      animation: fade 0.22s ease;
+    }
+
+    @keyframes fade {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .settings {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin: 24px 0;
+    }
+
+    .setting-box {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 16px;
+    }
+
+    .setting-box label {
+      display: block;
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--sub);
+      margin-bottom: 8px;
+    }
+
+    select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 12px;
+      font: inherit;
+      font-weight: 800;
+      background: #f9fafb;
+      color: var(--text);
+    }
+
+    .btns {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 18px;
+    }
+
+    button {
+      border: none;
+      border-radius: 999px;
+      padding: 13px 20px;
+      font: inherit;
+      font-weight: 900;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      filter: brightness(0.98);
+    }
+
+    .primary {
+      color: white;
+      background: linear-gradient(90deg, var(--main), var(--main2));
+      box-shadow: 0 12px 24px rgba(99, 102, 241, 0.28);
+    }
+
+    .ghost {
+      color: var(--text);
+      background: #eef2ff;
+    }
+
+    .danger {
+      color: white;
+      background: var(--bad);
+    }
+
+    .game-top {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .stat {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .stat .label {
+      color: var(--sub);
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .stat .value {
+      font-size: 24px;
+      font-weight: 1000;
+      margin-top: 2px;
+    }
+
+    .question-area {
+      background: linear-gradient(135deg, #ffffff, #f8fafc);
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      padding: clamp(22px, 5vw, 40px);
+      text-align: center;
+    }
+
+    .question-label {
+      color: var(--sub);
+      font-weight: 900;
+      margin-bottom: 10px;
+    }
+
+    .question {
+      font-size: clamp(48px, 12vw, 94px);
+      font-weight: 1000;
+      letter-spacing: 0.02em;
+      line-height: 1;
+      margin: 8px 0 22px;
+    }
+
+    .answer-row {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .keypad {
+      display: none;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      width: min(360px, 100%);
+      margin: 16px auto 0;
+    }
+
+    .keypad button {
+      border-radius: 18px;
+      padding: 16px 0;
+      font-size: 22px;
+      background: #fff;
+      border: 1px solid var(--line);
+      box-shadow: 0 6px 14px rgba(15, 23, 42, 0.06);
+    }
+
+    .keypad .wide {
+      grid-column: span 2;
+    }
+
+    .keypad .ok {
+      background: linear-gradient(90deg, var(--main), var(--main2));
+      color: white;
+    }
+
+    .feedback {
+      height: 34px;
+      margin-top: 14px;
+      font-size: 20px;
+      font-weight: 1000;
+    }
+
+    .feedback.good { color: var(--good); }
+    .feedback.bad { color: var(--bad); }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin: 22px 0;
+    }
+
+    .result-box {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 18px;
+      text-align: center;
+    }
+
+    .result-box .big {
+      font-size: 30px;
+      font-weight: 1000;
+      margin-top: 4px;
+    }
+
+    .rank {
+      text-align: center;
+      background: linear-gradient(90deg, #eef2ff, #fdf2f8);
+      border-radius: 24px;
+      padding: 20px;
+      margin-top: 16px;
+      border: 1px solid #fff;
+    }
+
+    .rank-title {
+      color: var(--sub);
+      font-weight: 900;
+      margin-bottom: 6px;
+    }
+
+    .rank-value {
+      font-size: clamp(34px, 9vw, 64px);
+      font-weight: 1000;
+    }
+
+    .history {
+      margin-top: 18px;
+      color: var(--sub);
+      line-height: 1.8;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    @media (max-width: 760px) {
+      .keypad {
+        display: grid;
+      }
+
+      body {
+        align-items: flex-start;
+      }
+
+      .settings, .game-top, .result-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .answer-row {
+        flex-direction: column;
+      }
+
+      input {
+        width: 100%;
+      }
+
+      .answer-row button {
+        width: 100%;
+      }
+    }
+
+    @media (max-width: 430px) {
+      .settings, .game-top, .result-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .card {
+        border-radius: 24px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1><span class="gradient-text">脳トレ計算</span>アプリ</h1>
+      <p class="lead">四則演算で反応速度・正答率・集中力をチェック！スマホでも遊べます。</p>
+    </header>
+
+    <main class="card">
+      <section id="startScreen" class="screen active">
+        <h2>モードを選んでスタート</h2>
+        <p class="lead">まずは「10問チャレンジ」がおすすめ。慣れたら30秒チャレンジでスピード勝負！</p>
+
+        <div class="settings">
+          <div class="setting-box">
+            <label for="modeSelect">モード</label>
+            <select id="modeSelect">
+              <option value="10questions">10問チャレンジ</option>
+              <option value="30seconds">30秒チャレンジ</option>
+            </select>
+          </div>
+
+          <div class="setting-box">
+            <label for="levelSelect">難易度</label>
+            <select id="levelSelect">
+              <option value="easy">かんたん</option>
+              <option value="normal" selected>ふつう</option>
+              <option value="hard">むずかしい</option>
+            </select>
+          </div>
+
+          <div class="setting-box">
+            <label for="operatorSelect">計算タイプ</label>
+            <select id="operatorSelect">
+              <option value="mix">ランダム</option>
+              <option value="+">たし算</option>
+              <option value="-">ひき算</option>
+              <option value="×">かけ算</option>
+              <option value="÷">わり算</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="btns">
+          <button class="primary" id="startBtn">スタート</button>
+          <button class="ghost" id="resetBestBtn">ベスト記録をリセット</button>
+        </div>
+
+        <div class="history" id="bestRecord">ベスト記録：まだありません</div>
+      </section>
+
+      <section id="gameScreen" class="screen">
+        <div class="game-top">
+          <div class="stat">
+            <div class="label">残り</div>
+            <div class="value" id="remainValue">10</div>
+          </div>
+          <div class="stat">
+            <div class="label">正解</div>
+            <div class="value" id="correctValue">0</div>
+          </div>
+          <div class="stat">
+            <div class="label">ミス</div>
+            <div class="value" id="wrongValue">0</div>
+          </div>
+          <div class="stat">
+            <div class="label">時間</div>
+            <div class="value" id="timeValue">0.0</div>
+          </div>
+        </div>
+
+        <div class="question-area">
+          <div class="question-label" id="questionCount">第1問</div>
+          <div class="question" id="questionText">8 × 7</div>
+          <div class="answer-row">
+            <input id="answerInput" type="number" inputmode="numeric" autocomplete="off" placeholder="答え" />
+            <button class="primary" id="answerBtn">答える</button>
+          </div>
+          <div class="keypad">
+            <button type="button" data-key="7">7</button>
+            <button type="button" data-key="8">8</button>
+            <button type="button" data-key="9">9</button>
+            <button type="button" data-key="4">4</button>
+            <button type="button" data-key="5">5</button>
+            <button type="button" data-key="6">6</button>
+            <button type="button" data-key="1">1</button>
+            <button type="button" data-key="2">2</button>
+            <button type="button" data-key="3">3</button>
+            <button type="button" data-key="0">0</button>
+            <button type="button" data-key="-">−</button>
+            <button type="button" data-key="del">⌫</button>
+            <button type="button" class="wide" data-key="clear">クリア</button>
+            <button type="button" class="ok" data-key="ok">OK</button>
+          </div>
+          <div class="feedback" id="feedback"></div>
+        </div>
+
+        <div class="btns">
+          <button class="ghost" id="backBtn">終了して戻る</button>
+        </div>
+      </section>
+
+      <section id="resultScreen" class="screen">
+        <h2>結果発表</h2>
+        <div class="result-grid">
+          <div class="result-box">
+            <div class="label">スコア</div>
+            <div class="big" id="resultScore">0</div>
+          </div>
+          <div class="result-box">
+            <div class="label">正解数</div>
+            <div class="big" id="resultCorrect">0</div>
+          </div>
+          <div class="result-box">
+            <div class="label">正答率</div>
+            <div class="big" id="resultRate">0%</div>
+          </div>
+          <div class="result-box">
+            <div class="label">平均時間</div>
+            <div class="big" id="resultAvg">0.0秒</div>
+          </div>
+        </div>
+
+        <div class="rank">
+          <div class="rank-title">あなたのランク</div>
+          <div class="rank-value" id="rankValue">C</div>
+          <div class="history" id="rankComment"></div>
+        </div>
+
+        <div class="history" id="newBestText"></div>
+
+        <div class="btns">
+          <button class="primary" id="retryBtn">もう一回</button>
+          <button class="ghost" id="homeBtn">設定に戻る</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const startScreen = document.getElementById("startScreen");
+    const gameScreen = document.getElementById("gameScreen");
+    const resultScreen = document.getElementById("resultScreen");
+
+    const modeSelect = document.getElementById("modeSelect");
+    const levelSelect = document.getElementById("levelSelect");
+    const operatorSelect = document.getElementById("operatorSelect");
+
+    const startBtn = document.getElementById("startBtn");
+    const resetBestBtn = document.getElementById("resetBestBtn");
+    const answerBtn = document.getElementById("answerBtn");
+    const backBtn = document.getElementById("backBtn");
+    const retryBtn = document.getElementById("retryBtn");
+    const homeBtn = document.getElementById("homeBtn");
+
+    const remainValue = document.getElementById("remainValue");
+    const correctValue = document.getElementById("correctValue");
+    const wrongValue = document.getElementById("wrongValue");
+    const timeValue = document.getElementById("timeValue");
+    const questionCount = document.getElementById("questionCount");
+    const questionText = document.getElementById("questionText");
+    const answerInput = document.getElementById("answerInput");
+    const feedback = document.getElementById("feedback");
+    const bestRecord = document.getElementById("bestRecord");
+
+    const resultScore = document.getElementById("resultScore");
+    const resultCorrect = document.getElementById("resultCorrect");
+    const resultRate = document.getElementById("resultRate");
+    const resultAvg = document.getElementById("resultAvg");
+    const rankValue = document.getElementById("rankValue");
+    const rankComment = document.getElementById("rankComment");
+    const newBestText = document.getElementById("newBestText");
+
+    let mode = "10questions";
+    let level = "normal";
+    let operator = "mix";
+    let currentQuestion = null;
+    let totalQuestions = 10;
+    let answered = 0;
+    let correct = 0;
+    let wrong = 0;
+    let startTime = 0;
+    let questionStartTime = 0;
+    let totalAnswerTime = 0;
+    let timerId = null;
+    let timeLimit = 30;
+
+    updateBestRecord();
+    setupInputMode();
+
+    startBtn.addEventListener("click", startGame);
+    answerBtn.addEventListener("click", checkAnswer);
+    backBtn.addEventListener("click", () => {
+      stopTimer();
+      showScreen(startScreen);
+      updateBestRecord();
+    });
+    retryBtn.addEventListener("click", startGame);
+    homeBtn.addEventListener("click", () => {
+      showScreen(startScreen);
+      updateBestRecord();
+    });
+
+    resetBestBtn.addEventListener("click", () => {
+      if (!confirm("ベスト記録をリセットしますか？")) return;
+      localStorage.removeItem("brainCalcBest");
+      updateBestRecord();
+    });
+
+    answerInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") checkAnswer();
+    });
+
+    document.querySelectorAll(".keypad button").forEach(button => {
+      button.addEventListener("click", () => {
+        const key = button.dataset.key;
+
+        if (key === "ok") {
+          checkAnswer();
+          return;
+        }
+
+        if (key === "clear") {
+          answerInput.value = "";
+          return;
+        }
+
+        if (key === "del") {
+          answerInput.value = answerInput.value.slice(0, -1);
+          return;
+        }
+
+        if (key === "-") {
+          if (!answerInput.value.includes("-")) {
+            answerInput.value = "-" + answerInput.value;
+          }
+          return;
+        }
+
+        answerInput.value += key;
+      });
+    });
+
+    function setupInputMode() {
+      const isMobileWidth = window.matchMedia("(max-width: 760px)").matches;
+
+      if (isMobileWidth) {
+        answerInput.type = "text";
+        answerInput.inputMode = "none";
+        answerInput.readOnly = true;
+      } else {
+        answerInput.type = "number";
+        answerInput.inputMode = "numeric";
+        answerInput.readOnly = false;
+      }
+    }
+
+    window.addEventListener("resize", setupInputMode);
+
+    function startGame() {
+      mode = modeSelect.value;
+      level = levelSelect.value;
+      operator = operatorSelect.value;
+      totalQuestions = mode === "10questions" ? 10 : Infinity;
+      answered = 0;
+      correct = 0;
+      wrong = 0;
+      totalAnswerTime = 0;
+      startTime = performance.now();
+      feedback.textContent = "";
+      feedback.className = "feedback";
+
+      showScreen(gameScreen);
+      nextQuestion();
+      startTimer();
+      setTimeout(() => answerInput.focus(), 100);
+    }
+
+    function startTimer() {
+      stopTimer();
+      timerId = setInterval(() => {
+        const elapsed = (performance.now() - startTime) / 1000;
+        if (mode === "30seconds") {
+          const left = Math.max(0, timeLimit - elapsed);
+          timeValue.textContent = left.toFixed(1);
+          remainValue.textContent = `${Math.ceil(left)}秒`;
+          if (left <= 0) finishGame();
+        } else {
+          timeValue.textContent = elapsed.toFixed(1);
+        }
+      }, 100);
+    }
+
+    function stopTimer() {
+      if (timerId) clearInterval(timerId);
+      timerId = null;
+    }
+
+    function nextQuestion() {
+      if (mode === "10questions" && answered >= totalQuestions) {
+        finishGame();
+        return;
+      }
+
+      currentQuestion = makeQuestion(level, operator);
+      questionStartTime = performance.now();
+      questionText.textContent = currentQuestion.text;
+      questionCount.textContent = mode === "10questions" ? `第${answered + 1}問` : `第${answered + 1}問目`;
+      remainValue.textContent = mode === "10questions" ? `${totalQuestions - answered}` : `${timeLimit}秒`;
+      correctValue.textContent = correct;
+      wrongValue.textContent = wrong;
+      answerInput.value = "";
+      answerInput.focus();
+    }
+
+    function checkAnswer() {
+      const userAnswer = Number(answerInput.value);
+      if (answerInput.value.trim() === "") return;
+
+      const answerTime = (performance.now() - questionStartTime) / 1000;
+      totalAnswerTime += answerTime;
+      answered++;
+
+      if (userAnswer === currentQuestion.answer) {
+        correct++;
+        feedback.textContent = "正解！";
+        feedback.className = "feedback good";
+      } else {
+        wrong++;
+        feedback.textContent = `ミス！正解は ${currentQuestion.answer}`;
+        feedback.className = "feedback bad";
+      }
+
+      correctValue.textContent = correct;
+      wrongValue.textContent = wrong;
+
+      setTimeout(nextQuestion, 450);
+    }
+
+    function finishGame() {
+      stopTimer();
+      const elapsed = (performance.now() - startTime) / 1000;
+      const rate = answered === 0 ? 0 : Math.round((correct / answered) * 100);
+      const avg = answered === 0 ? 0 : totalAnswerTime / answered;
+      const score = calcScore(correct, wrong, elapsed, rate, avg);
+      const rank = calcRank(score, rate, avg);
+
+      resultScore.textContent = score;
+      resultCorrect.textContent = `${correct}/${answered}`;
+      resultRate.textContent = `${rate}%`;
+      resultAvg.textContent = `${avg.toFixed(1)}秒`;
+      rankValue.textContent = rank.rank;
+      rankComment.textContent = rank.comment;
+
+      const isNewBest = saveBestIfNeeded(score, correct, rate, avg, mode, level, operator);
+      newBestText.textContent = isNewBest ? "🎉 ベスト記録更新！いい感じ！" : "もう少しでベスト更新。次いこ次。";
+
+      showScreen(resultScreen);
+    }
+
+    function makeQuestion(level, selectedOperator) {
+      const ops = selectedOperator === "mix" ? ["+", "-", "×", "÷"] : [selectedOperator];
+      const op = ops[randomInt(0, ops.length - 1)];
+
+      let a, b, answer, text;
+      const max = level === "easy" ? 10 : level === "normal" ? 30 : 99;
+      const mulMax = level === "easy" ? 9 : level === "normal" ? 12 : 19;
+
+      if (op === "+") {
+        a = randomInt(1, max);
+        b = randomInt(1, max);
+        answer = a + b;
+        text = `${a} + ${b}`;
+      } else if (op === "-") {
+        a = randomInt(1, max);
+        b = randomInt(1, max);
+        if (b > a) [a, b] = [b, a];
+        answer = a - b;
+        text = `${a} - ${b}`;
+      } else if (op === "×") {
+        a = randomInt(2, mulMax);
+        b = randomInt(2, mulMax);
+        answer = a * b;
+        text = `${a} × ${b}`;
+      } else {
+        b = randomInt(2, mulMax);
+        answer = randomInt(2, mulMax);
+        a = b * answer;
+        text = `${a} ÷ ${b}`;
+      }
+
+      return { text, answer };
+    }
+
+    function calcScore(correct, wrong, elapsed, rate, avg) {
+      const speedBonus = Math.max(0, 300 - avg * 45);
+      const base = correct * 100 - wrong * 30;
+      const rateBonus = rate * 2;
+      const modeBonus = mode === "30seconds" ? correct * 12 : Math.max(0, 100 - elapsed * 2);
+      return Math.max(0, Math.round(base + speedBonus + rateBonus + modeBonus));
+    }
+
+    function calcRank(score, rate, avg) {
+      if (score >= 1350 && rate >= 90) return { rank: "S", comment: "計算のキレがすごい。これは脳内電卓。" };
+      if (score >= 1000 && rate >= 80) return { rank: "A", comment: "かなり速い！ミスを減らせばS狙える。" };
+      if (score >= 700) return { rank: "B", comment: "いい感じ。毎日やると普通に伸びるやつ。" };
+      if (score >= 400) return { rank: "C", comment: "まずは正確さ重視でいこう。焦りは敵。" };
+      return { rank: "D", comment: "ウォーミングアップ完了。次から本番。" };
+    }
+
+    function saveBestIfNeeded(score, correct, rate, avg, mode, level, operator) {
+      const best = JSON.parse(localStorage.getItem("brainCalcBest") || "null");
+      if (!best || score > best.score) {
+        localStorage.setItem("brainCalcBest", JSON.stringify({
+          score, correct, rate, avg, mode, level, operator,
+          date: new Date().toLocaleDateString("ja-JP")
+        }));
+        return true;
+      }
+      return false;
+    }
+
+    function updateBestRecord() {
+      const best = JSON.parse(localStorage.getItem("brainCalcBest") || "null");
+      if (!best) {
+        bestRecord.textContent = "ベスト記録：まだありません";
+        return;
+      }
+      bestRecord.textContent = `ベスト記録：${best.score}点 / 正答率${best.rate}% / 平均${best.avg.toFixed(1)}秒（${best.date}）`;
+    }
+
+    function showScreen(target) {
+      [startScreen, gameScreen, resultScreen].forEach(s => s.classList.remove("active"));
+      target.classList.add("active");
+    }
+
+    function randomInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+  </script>
+</body>
+</html>
